@@ -1,0 +1,351 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Hardened Global Helper Primitives
+    // =========================================================================
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(studentId) {
+      return isSignedIn() && request.auth.uid == studentId;
+    }
+
+    function isVerifiedOwner(studentId) {
+      return isVerifiedUser() && request.auth.uid == studentId;
+    }
+
+    function parentStudentExistsAndOwned(studentId) {
+      return exists(/databases/$(database)/documents/students/$(studentId))
+        && get(/databases/$(database)/documents/students/$(studentId)).data.uid == request.auth.uid;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    function isBoundedMapList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidClassLevel(val) {
+      return val is string && val.size() <= 32 && val in ['Class 9 ICSE', 'Class 10 ICSE', 'Other Board'];
+    }
+
+    function isValidRoute(val) {
+      return val is string
+        && val.size() <= 32
+        && val in ['landing', 'dashboard', 'subjects', 'labs', 'practice', 'discovery', 'studio', 'login'];
+    }
+
+    // =========================================================================
+    // Validation Blueprints (Anti-Update-Gap)
+    // =========================================================================
+
+    function isValidStudentProfile(data, studentId) {
+      return data.keys().hasAll([
+          'uid',
+          'displayName',
+          'email',
+          'classLevel',
+          'schoolName',
+          'streakDays',
+          'learningMinutes',
+          'dailyChallengeSolved',
+          'lastRoute',
+          'lastSubjectId',
+          'lastLabId',
+          'completedChapterIds',
+          'visitedLabIds',
+          'completedQuizIds',
+          'bookmarkedChapterIds',
+          'masteredFlashcardIds',
+          'quizScores',
+          'mistakes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'classLevel',
+          'schoolName',
+          'streakDays',
+          'learningMinutes',
+          'dailyChallengeSolved',
+          'lastRoute',
+          'lastSubjectId',
+          'lastLabId',
+          'completedChapterIds',
+          'visitedLabIds',
+          'completedQuizIds',
+          'bookmarkedChapterIds',
+          'masteredFlashcardIds',
+          'quizScores',
+          'mistakes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == studentId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() <= 160
+        && isValidClassLevel(data.classLevel)
+        && data.schoolName is string && data.schoolName.size() <= 120
+        && data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 3650
+        && data.learningMinutes is number && data.learningMinutes >= 0 && data.learningMinutes <= 1000000
+        && data.dailyChallengeSolved is bool
+        && isValidRoute(data.lastRoute)
+        && data.lastSubjectId is string && data.lastSubjectId.size() <= 40
+        && data.lastLabId is string && data.lastLabId.size() <= 64
+        && isBoundedStringList(data.completedChapterIds, 100)
+        && isBoundedStringList(data.visitedLabIds, 60)
+        && isBoundedStringList(data.completedQuizIds, 200)
+        && isBoundedStringList(data.bookmarkedChapterIds, 100)
+        && isBoundedStringList(data.masteredFlashcardIds, 100)
+        && isBoundedMapList(data.quizScores, 25)
+        && isBoundedMapList(data.mistakes, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentNote(data, noteId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'title', 'subjectId', 'content', 'updatedDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'title', 'subjectId', 'content', 'updatedDate', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == noteId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 40
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 2000
+        && data.updatedDate is string && data.updatedDate.size() >= 1 && data.updatedDate.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRevisionGoal(data, goalId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'title', 'subjectId', 'targetDate', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'title', 'subjectId', 'targetDate', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == goalId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.subjectId is string && data.subjectId.size() >= 1 && data.subjectId.size() <= 40
+        && data.targetDate is string && data.targetDate.size() >= 1 && data.targetDate.size() <= 32
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInventionProject(data, projectId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'title', 'category', 'board', 'problemStatement',
+          'components', 'logicSteps', 'safetyNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'title', 'category', 'board', 'problemStatement',
+          'components', 'logicSteps', 'safetyNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == projectId
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category is string && data.category.size() <= 40
+        && data.category in ['Robotics & IoT', 'Physics Apparatus', 'Math Visualizer', 'Eco-Science']
+        && data.board is string && data.board.size() >= 1 && data.board.size() <= 80
+        && data.problemStatement is string && data.problemStatement.size() >= 1 && data.problemStatement.size() <= 1000
+        && isBoundedStringList(data.components, 20)
+        && isBoundedStringList(data.logicSteps, 20)
+        && data.safetyNote is string && data.safetyNote.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /students/{studentId} {
+      // Strictly owner-private PII & progress (no collection listing)
+      allow get: if isSignedIn() && isValidId(studentId) && isOwner(studentId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(studentId)
+        && isValidId(studentId)
+        && isValidStudentProfile(incoming(), studentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(studentId)
+        && isValidId(studentId)
+        && isValidStudentProfile(incoming(), studentId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update student profile info
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'classLevel', 'schoolName', 'updatedAt']) ||
+          // Action 2: Sync resume pointer (where the student left off)
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastRoute', 'lastSubjectId', 'lastLabId', 'updatedAt']) ||
+          // Action 3: Sync learning progress & reset
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'streakDays',
+            'learningMinutes',
+            'dailyChallengeSolved',
+            'lastRoute',
+            'lastSubjectId',
+            'lastLabId',
+            'completedChapterIds',
+            'visitedLabIds',
+            'completedQuizIds',
+            'bookmarkedChapterIds',
+            'masteredFlashcardIds',
+            'quizScores',
+            'mistakes',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerifiedOwner(studentId) && isValidId(studentId);
+
+      // Subcollection: Student Study Notes (Master Gate on parent student doc)
+      match /notes/{noteId} {
+        allow get: if isOwner(studentId) && isValidId(studentId) && isValidId(noteId)
+          && parentStudentExistsAndOwned(studentId);
+        allow list: if isOwner(studentId) && isValidId(studentId)
+          && resource.data.ownerUid == request.auth.uid
+          && parentStudentExistsAndOwned(studentId);
+        allow create: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(noteId)
+          && isValidStudentNote(incoming(), noteId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentStudentExistsAndOwned(studentId);
+        allow update: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(noteId)
+          && isValidStudentNote(incoming(), noteId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subjectId', 'content', 'updatedDate', 'updatedAt'])
+          && parentStudentExistsAndOwned(studentId);
+        allow delete: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(noteId)
+          && parentStudentExistsAndOwned(studentId);
+      }
+
+      // Subcollection: Student Revision Goals (Master Gate on parent student doc)
+      match /goals/{goalId} {
+        allow get: if isOwner(studentId) && isValidId(studentId) && isValidId(goalId)
+          && parentStudentExistsAndOwned(studentId);
+        allow list: if isOwner(studentId) && isValidId(studentId)
+          && resource.data.ownerUid == request.auth.uid
+          && parentStudentExistsAndOwned(studentId);
+        allow create: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(goalId)
+          && isValidRevisionGoal(incoming(), goalId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentStudentExistsAndOwned(studentId);
+        allow update: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(goalId)
+          && isValidRevisionGoal(incoming(), goalId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Toggle completion
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+            // Action 2: Edit goal details
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subjectId', 'targetDate', 'completed', 'updatedAt'])
+          )
+          && parentStudentExistsAndOwned(studentId);
+        allow delete: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(goalId)
+          && parentStudentExistsAndOwned(studentId);
+      }
+
+      // Subcollection: Student Invention Projects (Master Gate on parent student doc)
+      match /projects/{projectId} {
+        allow get: if isOwner(studentId) && isValidId(studentId) && isValidId(projectId)
+          && parentStudentExistsAndOwned(studentId);
+        allow list: if isOwner(studentId) && isValidId(studentId)
+          && resource.data.ownerUid == request.auth.uid
+          && parentStudentExistsAndOwned(studentId);
+        allow create: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(projectId)
+          && isValidInventionProject(incoming(), projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentStudentExistsAndOwned(studentId);
+        allow update: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(projectId)
+          && isValidInventionProject(incoming(), projectId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().id == existing().id
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'board', 'problemStatement', 'components', 'logicSteps', 'safetyNote', 'updatedAt'
+          ])
+          && parentStudentExistsAndOwned(studentId);
+        allow delete: if isVerifiedOwner(studentId)
+          && isValidId(studentId)
+          && isValidId(projectId)
+          && parentStudentExistsAndOwned(studentId);
+      }
+    }
+  }
+}

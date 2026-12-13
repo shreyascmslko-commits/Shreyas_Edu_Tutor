@@ -1,0 +1,6 @@
+{
+  "name": "ConceptVerse",
+  "description": "An interactive educational universe for ICSE Classes 9 and 10 learners with scientifically accurate virtual laboratories, curriculum pathways, practice engines, and AI-assisted research and study tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

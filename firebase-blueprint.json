@@ -1,0 +1,312 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Authenticated student profile, learning progress, and resume-where-you-left-off state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning student."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Student display name."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Student email address (strictly owner-private)."
+        },
+        "classLevel": {
+          "type": "string",
+          "enum": ["Class 9 ICSE", "Class 10 ICSE", "Other Board"],
+          "maxLength": 32,
+          "description": "Selected academic class level."
+        },
+        "schoolName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional school name."
+        },
+        "streakDays": {
+          "type": "number",
+          "description": "Consecutive learning days counter."
+        },
+        "learningMinutes": {
+          "type": "number",
+          "description": "Total study minutes logged."
+        },
+        "dailyChallengeSolved": {
+          "type": "boolean",
+          "description": "Whether the student solved the daily curiosity challenge."
+        },
+        "lastRoute": {
+          "type": "string",
+          "enum": ["landing", "dashboard", "subjects", "labs", "practice", "discovery", "studio", "login"],
+          "maxLength": 32,
+          "description": "Last visited section so the student can resume where they left off."
+        },
+        "lastSubjectId": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Last visited subject ID."
+        },
+        "lastLabId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Last visited virtual laboratory ID (or empty string)."
+        },
+        "completedChapterIds": {
+          "type": "array",
+          "description": "Bounded array (max 100) of completed chapter module IDs."
+        },
+        "visitedLabIds": {
+          "type": "array",
+          "description": "Bounded array (max 60) of visited virtual laboratory IDs."
+        },
+        "completedQuizIds": {
+          "type": "array",
+          "description": "Bounded array (max 200) of solved quiz question IDs."
+        },
+        "bookmarkedChapterIds": {
+          "type": "array",
+          "description": "Bounded array (max 100) of bookmarked chapter IDs."
+        },
+        "masteredFlashcardIds": {
+          "type": "array",
+          "description": "Bounded array (max 100) of mastered formula flashcard IDs."
+        },
+        "quizScores": {
+          "type": "array",
+          "description": "Bounded array (max 25) of recent quiz score summaries."
+        },
+        "mistakes": {
+          "type": "array",
+          "description": "Bounded array (max 30) of active mistake notebook entries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "classLevel",
+        "schoolName",
+        "streakDays",
+        "learningMinutes",
+        "dailyChallengeSolved",
+        "lastRoute",
+        "lastSubjectId",
+        "lastLabId",
+        "completedChapterIds",
+        "visitedLabIds",
+        "completedQuizIds",
+        "bookmarkedChapterIds",
+        "masteredFlashcardIds",
+        "quizScores",
+        "mistakes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentNote": {
+      "title": "StudentNote",
+      "description": "Personal study note owned by a student.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "updatedDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "title", "subjectId", "content", "updatedDate", "createdAt", "updatedAt"]
+    },
+    "RevisionGoal": {
+      "title": "RevisionGoal",
+      "description": "Personal study goal tracked by a student.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "targetDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerUid", "title", "subjectId", "targetDate", "completed", "createdAt", "updatedAt"]
+    },
+    "InventionProject": {
+      "title": "InventionProject",
+      "description": "Student-created engineering or science blueprint saved in the Invention Studio.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Robotics & IoT", "Physics Apparatus", "Math Visualizer", "Eco-Science"],
+          "maxLength": 40
+        },
+        "board": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "problemStatement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "components": {
+          "type": "array",
+          "description": "Bounded list (max 20) of hardware or lab components."
+        },
+        "logicSteps": {
+          "type": "array",
+          "description": "Bounded list (max 20) of algorithmic or build steps."
+        },
+        "safetyNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "title",
+        "category",
+        "board",
+        "problemStatement",
+        "components",
+        "logicSteps",
+        "safetyNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Owner-private student profile, resume state, and bounded progress arrays."
+    },
+    "/students/{studentId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudentNote" },
+      "description": "Owner-private study notes subcollection gated by parent student document."
+    },
+    "/students/{studentId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/RevisionGoal" },
+      "description": "Owner-private revision goals subcollection gated by parent student document."
+    },
+    "/students/{studentId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/InventionProject" },
+      "description": "Owner-private invention studio projects subcollection gated by parent student document."
+    }
+  }
+}
